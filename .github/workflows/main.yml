@@ -1,0 +1,280 @@
+name: "iPhone Virtual iOS 18 - AnyDesk"
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+  schedule:
+    - cron: '0 */5 * * *'
+
+permissions:
+  actions: write
+
+jobs:
+  iphone-ios-anydesk:
+    name: "iPhone Virtual iOS 18 (AnyDesk)"
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - name: Iniciar iPhone Virtual iOS 18 com AnyDesk e 50+ Apps
+        shell: pwsh
+        run: |
+          Write-Host "======================================================" -ForegroundColor Cyan
+          Write-Host "  IPHONE VIRTUAL (iOS 18) • ANYDESK + 50+ APPS       " -ForegroundColor Yellow
+          Write-Host "======================================================" -ForegroundColor Cyan
+
+          # 1. Habilitar RDP, Audio e Modo Escuro iOS
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop" -ErrorAction SilentlyContinue
+          Set-Service -Name "Audiosrv" -StartupType Automatic -ErrorAction SilentlyContinue
+          Start-Service -Name "Audiosrv" -ErrorAction SilentlyContinue
+          New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Force | Out-Null
+          Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name "AppsUseLightTheme" -Value 0 -ErrorAction SilentlyContinue
+          Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name "SystemUsesLightTheme" -Value 0 -ErrorAction SilentlyContinue
+
+          # 2. Senha do Usuario / AnyDesk
+          $pw = "Samurai@2026!"
+          net user runneradmin "$pw" /add /y 2>$null
+          net user runneradmin "$pw" 2>$null
+          net localgroup administrators runneradmin /add 2>$null
+
+          # 3. Wallpaper escuro iOS 18
+          $wp = "C:\Windows\Web\Wallpaper\Windows\img0.jpg"
+          try {
+            Invoke-WebRequest -Uri "https://images.wallpapersden.com/image/download/ios-18-dark-abstract_bmdqbmqUmZqaraWkpJRmbmdlrWZlbWU.jpg" -OutFile $wp -UseBasicParsing
+            Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name Wallpaper -Value $wp
+            rundll32.exe user32.dll,UpdatePerUserSystemParameters 1, True
+          } catch {}
+
+          # 4. Instalar Google Chrome (com perfil Safari iPhone iOS 18)
+          try {
+            $ch = "$env:TEMP\chrome.exe"
+            Invoke-WebRequest -Uri "https://dl.google.com/chrome/install/latest/chrome_installer.exe" -OutFile $ch -UseBasicParsing
+            Start-Process $ch -ArgumentList "/silent /install" -Wait
+          } catch {}
+
+          $chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+          if (-not (Test-Path $chrome)) { $chrome = "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" }
+          $iosUA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+
+          # 5. Criar Launcher iPhone Virtual iOS 18
+          $iosDir = "C:\iPhoneIOS"
+          $desk = "C:\Users\Public\Desktop"
+          New-Item -Path $iosDir -ItemType Directory -Force | Out-Null
+
+          $appsJson = @'
+          [{"name":"Roblox","url":"https://www.roblox.com","domain":"roblox.com","cat":"Jogos"},{"name":"Roblox Studio","url":"https://create.roblox.com","domain":"roblox.com","cat":"Jogos"},{"name":"Stardesk Cloud","url":"https://stardesk.net/app","domain":"stardesk.net","cat":"Jogos"},{"name":"GeForce NOW","url":"https://play.geforcenow.com","domain":"geforcenow.com","cat":"Jogos"},{"name":"Xbox Cloud","url":"https://www.xbox.com/play","domain":"xbox.com","cat":"Jogos"},{"name":"Poki Jogos","url":"https://poki.com","domain":"poki.com","cat":"Jogos"},{"name":"1v1.LOL","url":"https://1v1.lol","domain":"justbuild.lol","cat":"Jogos"},{"name":"Krunker.io","url":"https://krunker.io","domain":"krunker.io","cat":"Jogos"},{"name":"RetroArch","url":"https://web.retroarch.com","domain":"libretro.com","cat":"Jogos"},{"name":"Minecraft","url":"https://classic.minecraft.net","domain":"minecraft.net","cat":"Jogos"},{"name":"Slither.io","url":"https://slither.io","domain":"slither.io","cat":"Jogos"},{"name":"Agar.io","url":"https://agar.io","domain":"agar.io","cat":"Jogos"},{"name":"CrazyGames","url":"https://www.crazygames.com","domain":"crazygames.com","cat":"Jogos"},{"name":"Friv Jogos","url":"https://www.friv.com","domain":"friv.com","cat":"Jogos"},{"name":"Y8 Jogos","url":"https://www.y8.com","domain":"y8.com","cat":"Jogos"},{"name":"Deadshot.io","url":"https://deadshot.io","domain":"deadshot.io","cat":"Jogos"},{"name":"Chess.com","url":"https://www.chess.com","domain":"chess.com","cat":"Jogos"},{"name":"Lichess","url":"https://lichess.org","domain":"lichess.org","cat":"Jogos"},{"name":"YouTube","url":"https://m.youtube.com","domain":"youtube.com","cat":"Video"},{"name":"Twitch","url":"https://www.twitch.tv","domain":"twitch.tv","cat":"Video"},{"name":"Netflix","url":"https://www.netflix.com","domain":"netflix.com","cat":"Video"},{"name":"TikTok","url":"https://www.tiktok.com","domain":"tiktok.com","cat":"Video"},{"name":"Crunchyroll","url":"https://www.crunchyroll.com","domain":"crunchyroll.com","cat":"Video"},{"name":"Disney+","url":"https://www.disneyplus.com","domain":"disneyplus.com","cat":"Video"},{"name":"Prime Video","url":"https://www.primevideo.com","domain":"primevideo.com","cat":"Video"},{"name":"Max HBO","url":"https://www.max.com","domain":"max.com","cat":"Video"},{"name":"Pluto TV","url":"https://pluto.tv","domain":"pluto.tv","cat":"Video"},{"name":"Kick","url":"https://kick.com","domain":"kick.com","cat":"Video"},{"name":"Spotify","url":"https://open.spotify.com","domain":"spotify.com","cat":"Musica"},{"name":"YT Music","url":"https://music.youtube.com","domain":"music.youtube.com","cat":"Musica"},{"name":"SoundCloud","url":"https://soundcloud.com","domain":"soundcloud.com","cat":"Musica"},{"name":"Deezer","url":"https://www.deezer.com","domain":"deezer.com","cat":"Musica"},{"name":"Apple Music","url":"https://music.apple.com","domain":"apple.com","cat":"Musica"},{"name":"Vimeo","url":"https://vimeo.com","domain":"vimeo.com","cat":"Video"},{"name":"Discord","url":"https://discord.com/app","domain":"discord.com","cat":"Social"},{"name":"WhatsApp","url":"https://web.whatsapp.com","domain":"whatsapp.com","cat":"Social"},{"name":"Telegram","url":"https://web.telegram.org/k/","domain":"telegram.org","cat":"Social"},{"name":"Instagram","url":"https://www.instagram.com","domain":"instagram.com","cat":"Social"},{"name":"X Twitter","url":"https://x.com","domain":"x.com","cat":"Social"},{"name":"Reddit","url":"https://www.reddit.com","domain":"reddit.com","cat":"Social"},{"name":"Pinterest","url":"https://www.pinterest.com","domain":"pinterest.com","cat":"Social"},{"name":"ChatGPT","url":"https://chatgpt.com","domain":"openai.com","cat":"IA"},{"name":"Gemini","url":"https://gemini.google.com","domain":"gemini.google.com","cat":"IA"},{"name":"Claude AI","url":"https://claude.ai","domain":"claude.ai","cat":"IA"},{"name":"Canva","url":"https://www.canva.com","domain":"canva.com","cat":"Design"},{"name":"CapCut","url":"https://www.capcut.com","domain":"capcut.com","cat":"Design"},{"name":"Photopea","url":"https://www.photopea.com","domain":"photopea.com","cat":"Design"},{"name":"Figma","url":"https://www.figma.com","domain":"figma.com","cat":"Design"},{"name":"iCloud","url":"https://www.icloud.com","domain":"icloud.com","cat":"Apple"},{"name":"Gmail","url":"https://mail.google.com","domain":"mail.google.com","cat":"Social"},{"name":"GitHub","url":"https://github.com","domain":"github.com","cat":"Dev"},{"name":"Speedtest","url":"https://www.speedtest.net","domain":"speedtest.net","cat":"Tools"}]
+          '@
+          [IO.File]::WriteAllText("$iosDir\apps.json", $appsJson, [Text.Encoding]::UTF8)
+
+          $iosHtml = @'
+          <!doctype html>
+          <html lang="pt-BR">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width,initial-scale=1" />
+            <title>iPhone 16 Pro — iOS 18 Virtual</title>
+            <style>
+              * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+              body {
+                margin: 0; min-height: 100vh;
+                background: radial-gradient(circle at 50% 20%, #10192e 0%, #05080f 85%);
+                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+                color: #fff; display: flex; align-items: center; justify-content: center; padding: 14px;
+              }
+              .iphone-shell {
+                width: 412px; max-width: 100%; height: 860px; max-height: calc(100vh - 28px);
+                border-radius: 52px; padding: 12px;
+                background: linear-gradient(145deg, #3b4252, #1b202b 50%, #2d3442);
+                box-shadow: 0 30px 90px rgba(0,0,0,0.85), inset 0 0 0 2px rgba(255,255,255,0.16);
+                display: flex; flex-direction: column; position: relative;
+              }
+              .iphone-screen {
+                flex: 1; border-radius: 42px; overflow: hidden; position: relative;
+                background: linear-gradient(165deg, #1d4ed8 0%, #0f172a 38%, #311042 74%, #090d16 100%);
+                display: flex; flex-direction: column;
+              }
+              .status-bar {
+                height: 46px; padding: 10px 24px 0; display: flex; align-items: center;
+                justify-content: space-between; font-size: 13px; font-weight: 700; position: relative; z-index: 10;
+              }
+              .dynamic-island {
+                position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
+                width: 120px; height: 32px; background: #000; border-radius: 999px;
+                display: flex; align-items: center; justify-content: space-between; padding: 0 11px;
+                box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+              }
+              .di-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+              .di-cam { width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle, #1e3a8a 25%, #090d16 70%); border: 1px solid #1f2937; }
+              .widget-card {
+                margin: 10px 16px 8px; padding: 12px 14px; border-radius: 22px;
+                background: rgba(15, 23, 42, 0.56); backdrop-filter: blur(18px);
+                border: 1px solid rgba(255,255,255,0.16);
+                display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;
+              }
+              .search-wrap { padding: 0 16px 8px; }
+              .search-input {
+                width: 100%; padding: 9px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.16);
+                background: rgba(255,255,255,0.12); color: #fff; font-size: 13px; outline: none;
+              }
+              .search-input::placeholder { color: rgba(255,255,255,0.65); }
+              .apps-grid {
+                flex: 1; overflow-y: auto; padding: 6px 16px 12px;
+                display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 10px; align-content: start;
+              }
+              .app-item {
+                display: flex; flex-direction: column; align-items: center; gap: 5px;
+                cursor: pointer; background: none; border: 0; color: #fff; padding: 0;
+              }
+              .app-item:active .app-icon { transform: scale(0.9); }
+              .app-icon {
+                width: 58px; height: 58px; border-radius: 15px;
+                background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+                display: flex; align-items: center; justify-content: center; overflow: hidden;
+                box-shadow: 0 8px 18px rgba(0,0,0,0.35); transition: transform 0.12s ease;
+              }
+              .app-icon img { width: 38px; height: 38px; border-radius: 9px; object-fit: contain; }
+              .app-name {
+                font-size: 10.5px; font-weight: 500; text-align: center; line-height: 1.15;
+                max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+              }
+              .ios-dock {
+                margin: 4px 14px 14px; padding: 10px 12px; border-radius: 28px;
+                background: rgba(255,255,255,0.18); backdrop-filter: blur(22px);
+                border: 1px solid rgba(255,255,255,0.2);
+                display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+              }
+              .home-bar {
+                width: 134px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.85);
+                margin: 0 auto 8px; cursor: pointer;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="iphone-shell">
+              <div class="iphone-screen">
+                <div class="status-bar">
+                  <span id="ios-clock">09:41</span>
+                  <div class="dynamic-island">
+                    <span class="di-dot"></span>
+                    <span style="font-size:10px;color:#93c5fd;">iOS 18</span>
+                    <span class="di-cam"></span>
+                  </div>
+                  <span>5G · 100%</span>
+                </div>
+
+                <div class="widget-card">
+                  <div>
+                    <div style="font-weight:700;color:#93c5fd;">iPhone Virtual • AnyDesk</div>
+                    <div id="ad-info" style="font-family:monospace;font-size:11px;color:#e2e8f0;margin-top:2px;">Conectado ao vivo</div>
+                  </div>
+                  <button onclick="openTool('safari')" style="padding:7px 12px;border-radius:12px;border:0;background:#2f8bff;color:#fff;font-weight:700;font-size:11px;cursor:pointer;">
+                    Safari iOS
+                  </button>
+                </div>
+
+                <div class="search-wrap">
+                  <input id="q" class="search-input" type="text" placeholder="Buscar entre 50+ Apps e Jogos..." oninput="renderApps()" />
+                </div>
+
+                <div id="grid" class="apps-grid"></div>
+
+                <div class="ios-dock">
+                  <button class="app-item" onclick="openApp('https://www.google.com')">
+                    <div class="app-icon" style="background:linear-gradient(135deg,#38bdf8,#1d4ed8);"><img src="https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&url=https://apple.com&size=128" /></div>
+                    <span class="app-name">Safari</span>
+                  </button>
+                  <button class="app-item" onclick="openApp('https://www.roblox.com')">
+                    <div class="app-icon" style="background:#111216;"><img src="https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&url=https://roblox.com&size=128" /></div>
+                    <span class="app-name">Roblox</span>
+                  </button>
+                  <button class="app-item" onclick="openApp('https://m.youtube.com')">
+                    <div class="app-icon" style="background:#ffffff;"><img src="https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&url=https://youtube.com&size=128" /></div>
+                    <span class="app-name">YouTube</span>
+                  </button>
+                  <button class="app-item" onclick="openApp('https://discord.com/app')">
+                    <div class="app-icon" style="background:#5865F2;"><img src="https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&url=https://discord.com&size=128" /></div>
+                    <span class="app-name">Discord</span>
+                  </button>
+                </div>
+                <div class="home-bar" title="Tela Inicial iOS"></div>
+              </div>
+            </div>
+
+            <script>
+              var APPS = [];
+              function updateClock() {
+                var d = new Date();
+                document.getElementById('ios-clock').textContent =
+                  String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+              }
+              setInterval(updateClock, 5000);
+              updateClock();
+
+              function openApp(url) {
+                fetch('/launch?url=' + encodeURIComponent(url)).catch(function(){ window.open(url, '_blank'); });
+              }
+              function openTool(cmd) {
+                fetch('/tool?cmd=' + encodeURIComponent(cmd)).catch(function(){});
+              }
+              function renderApps() {
+                var q = (document.getElementById('q').value || '').toLowerCase();
+                var grid = document.getElementById('grid');
+                grid.innerHTML = '';
+                APPS.filter(function(a) {
+                  return !q || a.name.toLowerCase().includes(q) || a.cat.toLowerCase().includes(q);
+                }).forEach(function(a) {
+                  var btn = document.createElement('button');
+                  btn.className = 'app-item';
+                  btn.onclick = function() { openApp(a.url); };
+                  var iconUrl = 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://' + a.domain + '&size=128';
+                  btn.innerHTML = '<div class="app-icon"><img src="' + iconUrl + '" alt="" /></div><span class="app-name">' + a.name + '</span>';
+                  grid.appendChild(btn);
+                });
+              }
+              fetch('/apps.json').then(function(r){ return r.json(); }).then(function(data) {
+                APPS = data || [];
+                renderApps();
+              });
+              fetch('/info.json').then(function(r){ return r.json(); }).then(function(info) {
+                if (info && info.anydeskId) {
+                  document.getElementById('ad-info').textContent = 'ID: ' + info.anydeskId + '  •  Senha: ' + info.password;
+                }
+              }).catch(function(){});
+            </script>
+          </body>
+          </html>
+          '@
+          [IO.File]::WriteAllText("$iosDir\index.html", $iosHtml, [Text.Encoding]::UTF8)
+
+          # 6. Atalhos iPhone no Desktop
+          $wsh = New-Object -ComObject WScript.Shell
+          $lnkPhone = $wsh.CreateShortcut("$desk\iPhone iOS 18 (Abrir Celular).lnk")
+          $lnkPhone.TargetPath = $chrome
+          $lnkPhone.Arguments = "--app=http://127.0.0.1:8787 --window-size=440,900 --no-first-run --no-default-browser-check --user-agent=`"$iosUA`""
+          $lnkPhone.Save()
+
+          $lnkSafari = $wsh.CreateShortcut("$desk\Safari iPhone iOS 18.lnk")
+          $lnkSafari.TargetPath = $chrome
+          $lnkSafari.Arguments = "--no-first-run --no-default-browser-check --user-agent=`"$iosUA`" --window-size=440,900 https://www.google.com"
+          $lnkSafari.Save()
+
+          # 7. Instalar AnyDesk Oficial
+          Write-Host "Instalando AnyDesk..." -ForegroundColor Cyan
+          $ad = "C:\AnyDesk\AnyDesk.exe"
+          $adFile = "$env:TEMP\AnyDesk.exe"
+          Invoke-WebRequest -Uri "https://download.anydesk.com/AnyDesk.exe" -OutFile $adFile -UseBasicParsing
+          Start-Process $adFile -ArgumentList "--install C:\AnyDesk --start-with-win --silent"
+
+          for ($i = 0; $i -lt 30 -and -not (Test-Path $ad); $i++) { Start-Sleep -Seconds 2 }
+          if (-not (Test-Path $ad)) {
+            $ad = "$env:ProgramFiles (x86)\AnyDesk\AnyDesk.exe"
+            if (-not (Test-Path $ad)) { $ad = "$env:ProgramFiles\AnyDesk\AnyDesk.exe" }
+          }
+
+          Start-Sleep -Seconds 8
+          Set-Service -Name "AnyDesk" -StartupType Automatic -ErrorAction SilentlyContinue
+          Start-Service -Name "AnyDesk" -ErrorAction SilentlyContinue
+          cmd.exe /c "echo $pw | `"$ad`" --s
